@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Morse — Learn Morse Code</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'system-ui', 'sans-serif'],
+            mono: ['"SF Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            apple: {
+              blue: '#0071e3',
+              blueHover: '#0077ed',
+              bg: '#f5f5f7',
+              card: '#ffffff',
+              pill: '#f2f2f7',
+              green: '#34c759',
+              red: '#ff3b30',
+              amber: '#ff9500',
+              darkBg: '#000000',
+              darkCard: '#1c1c1e',
+              darkPill: '#2c2c2e',
+              darkActive: '#3a3a3c',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Base Apple Typography & Smoothing */
+    html, body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overscroll-behavior-y: none;
+    }
+
+    /* Apple Card Elevation */
+    .apple-card {
+      border-radius: 18px;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03), 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+    .dark .apple-card {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Segmented Control Active Shadow */
+    .seg-active {
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .dark .seg-active {
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Visual Signal Lamp Glow */
+    .signal-lamp {
+      transition: background-color 45ms ease, box-shadow 45ms ease, transform 45ms ease, border-color 45ms ease;
+    }
+    .signal-lamp.lit {
+      background-color: #0071e3 !important;
+      border-color: #3b9eff !important;
+      box-shadow: 0 0 0 6px rgba(0, 113, 227, 0.18), 0 0 28px rgba(0, 113, 227, 0.55);
+      transform: scale(1.05);
+    }
+    .dark .signal-lamp.lit {
+      background-color: #0a84ff !important;
+      border-color: #5ac8fa !important;
+      box-shadow: 0 0 0 6px rgba(10, 132, 255, 0.25), 0 0 32px rgba(10, 132, 255, 0.7);
+    }
+
+    /* iOS Toggle Switch */
+    .ios-switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 24px;
+    }
+    .ios-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .ios-slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #e5e5ea;
+      transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 9999px;
+    }
+    .dark .ios-slider {
+      background-color: #39393d;
+    }
+    .ios-slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 2px;
+      bottom: 2px;
+      background-color: white;
+      transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+    .ios-switch input:checked + .ios-slider {
+      background-color: #34c759;
+    }
+    .ios-switch input:checked + .ios-slider:before {
+      transform: translateX(18px);
+    }
+
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 9999px;
+      background: #e5e5ea;
+      outline: none;
+    }
+    .dark input[type="range"] {
+      background: #3a3a3c;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 0.5px solid rgba(0,0,0,0.12);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.22);
+      cursor: pointer;
+    }
+
+    /* Hide scrollbar cleanly */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Subtle pulse for active key */
+    @keyframes popIn {
+      0% { transform: scale(0.96); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.16s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-[#f5f5f7] dark:bg-[#000000] text-[#1d1d1f] dark:text-[#f5f5f7] min-h-screen transition-colors duration-200 selection:bg-[#0071e3]/20">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-40 bg-white/90 dark:bg-[#1c1c1e]/90 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08]">
+    <div class="max-w-[1040px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
+      
+      <!-- Left: App Icon + Title -->
+      <div class="flex items-center gap-2.5 shrink-0 cursor-pointer" onclick="switchTab('learn')">
+        <div class="w-7 h-7 rounded-[8px] bg-[#0071e3] flex items-center justify-center shadow-sm">
+          <!-- White Morse dot-dash icon -->
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="4" cy="8" r="1.75" fill="white" />
+            <rect x="7.5" y="6.5" width="6.5" height="3" rx="1.5" fill="white" />
+          </svg>
+        </div>
+        <span class="font-semibold text-[16px] tracking-tight text-[#1d1d1f] dark:text-white">Morse</span>
+      </div>
+
+      <!-- Center: Segmented Pill Navigation (Desktop/Tablet) -->
+      <nav class="hidden sm:flex items-center bg-[#f2f2f7] dark:bg-[#2c2c2e] p-[3px] rounded-xl" role="tablist">
+        <button data-tab="learn" onclick="switchTab('learn')" class="nav-tab px-4 py-1.5 text-[13.5px] font-medium rounded-[9px] transition-all">Learn</button>
+        <button data-tab="practice" onclick="switchTab('practice')" class="nav-tab px-4 py-1.5 text-[13.5px] font-medium rounded-[9px] transition-all">Practice</button>
+        <button data-tab="send" onclick="switchTab('send')" class="nav-tab px-4 py-1.5 text-[13.5px] font-medium rounded-[9px] transition-all">Send</button>
+        <button data-tab="studio" onclick="switchTab('studio')" class="nav-tab px-4 py-1.5 text-[13.5px] font-medium rounded-[9px] transition-all">Studio</button>
+      </nav>
+
+      <!-- Right: Speed Badge, Audio Settings, Theme, Help -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Speed Badge Pill -->
+        <button onclick="openModal('settingsModal')" title="Audio & Speed Settings"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#f2f2f7] dark:bg-[#2c2c2e] hover:bg-[#e5e5ea] dark:hover:bg-[#3a3a3c] transition-colors">
+          <span id="navAudioDot" class="w-2 h-2 rounded-full bg-[#c7c7cc] dark:bg-[#636366] transition-colors"></span>
+          <span id="navWpmBadge" class="font-mono text-[12px] font-medium text-[#3a3a3c] dark:text-[#e5e5ea]">20/10 WPM</span>
+        </button>
+
+        <!-- Sliders / Settings Button -->
+        <button onclick="openModal('settingsModal')" title="Audio & Training Settings" aria-label="Settings"
+          class="p-2 rounded-lg text-[#6e6e73] dark:text-[#a1a1a6] hover:bg-[#f2f2f7] dark:hover:bg-[#2c2c2e] hover:text-[#1d1d1f] dark:hover:text-white transition-colors">
+          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14"></line>
+            <line x1="4" y1="10" x2="4" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12" y2="3"></line>
+            <line x1="20" y1="21" x2="20" y2="16"></line>
+            <line x1="20" y1="12" x2="20" y2="3"></line>
+            <line x1="1" y1="14" x2="7" y2="14"></line>
+            <line x1="9" y1="8" x2="15" y2="8"></line>
+            <line x1="17" y1="16" x2="23" y2="16"></line>
+          </svg>
+        </button>
+
+        <!-- Theme Toggle Button -->
+        <button onclick="toggleTheme()" title="Toggle Light/Dark Theme" aria-label="Toggle Theme"
+          class="p-2 rounded-lg text-[#6e6e73] dark:text-[#a1a1a6] hover:bg-[#f2f2f7] dark:hover:bg-[#2c2c2e] hover:text-[#1d1d1f] dark:hover:text-white transition-colors">
+          <!-- Moon icon (shown in light mode) -->
+          <svg id="themeIconMoon" class="w-[18px] h-[18px] block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <!-- Sun icon (shown in dark mode) -->
+          <svg id="themeIconSun" class="w-[18px] h-[18px] hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+
+        <!-- Help Button -->
+        <button onclick="openModal('helpModal')" title="Help & Guide" aria-label="Help"
+          class="p-2 rounded-lg text-[#6e6e73] dark:text-[#a1a1a6] hover:bg-[#f2f2f7] dark:hover:bg-[#2c2c2e] hover:text-[#1d1d1f] dark:hover:text-white transition-colors">
+          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Segmented Nav -->
+    <div class="sm:hidden px-4 pb-2.5">
+      <nav class="grid grid-cols-4 bg-[#f2f2f7] dark:bg-[#2c2c2e] p-[3px] rounded-xl" role="tablist">
+        <button data-tab="learn" onclick="switchTab('learn')" class="nav-tab py-1.5 text-[13px] font-medium rounded-[9px] transition-all">Learn</button>
+        <button data-tab="practice" onclick="switchTab('practice')" class="nav-tab py-1.5 text-[13px] font-medium rounded-[9px] transition-all">Practice</button>
+        <button data-tab="send" onclick="switchTab('send')" class="nav-tab py-1.5 text-[13px] font-medium rounded-[9px] transition-all">Send</button>
+        <button data-tab="studio" onclick="switchTab('studio')" class="nav-tab py-1.5 text-[13px] font-medium rounded-[9px] transition-all">Studio</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="max-w-[920px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
+
+    <!-- ================================================================ -->
+    <!-- TAB 1: LEARN (KOCH METHOD & DRILLS)                              -->
+    <!-- ================================================================ -->
+    <section id="tab-learn" class="tab-panel space-y-5">
+
+      <!-- Card 1: Koch Method & Mastery -->
+      <div class="apple-card bg-white dark:bg-[#1c1c1e] p-5 sm:p-6">
+        <!-- Header Row -->
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h1 class="text-[20px] font-bold tracking-tight text-[#1d1d1f] dark:text-white">Koch Method</h1>
+              <span id="kochLevelBadge" class="font-mono text-[12px] font-medium px-2.5 py-0.5 rounded-full bg-[#e8f2ff] dark:bg-[#0071e3]/20 text-[#0071e3] dark:text-[#5ac8fa]">
+                Level 1 / 39
+              </span>
+            </div>
+            <p class="text-[13.5px] text-[#6e6e73] dark:text-[#98989d] mt-1">
+              Learn characters at full speed by sound. Reach 90% accuracy (min 10 tries) to unlock the next character.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btnPrevLevel" onclick="changeKochLevel(-1)"
+              class="px-3.5 py-2 rounded-[10px] text-[13.5px] font-medium bg-[#f2f2f7] dark:bg-[#2c2c2e] text-[#1d1d1f] dark:text-[#f5f5f7] hover:bg-[#e5e5ea] dark:hover:bg-[#3a3a3c] disabled:opacity-40 transition-colors">
+              Prev
+            </button>
+            <button id="btnNextLevel" onclick="changeKochLevel(1)"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-[13.5px] font-medium bg-[#0071e3] hover:bg-[#0077ed] text-white shadow-sm disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+              <svg id="iconNextLock" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              <span>Next Level</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mastery Progress Bar -->
+        <div class="mt-5">
+          <div class="flex items-center justify-between text-[12.5px] mb-2">
+            <span class="font-medium text-[#6e6e73] dark:text-[#98989d]">Current Level Mastery</span>
+            <span id="kochMasteryText" class="font-mono font-medium text-[#1d1d1f] dark:text-[#f5f5f7]">0% (0/0)</span>
+          </div>
+          <div class="w-full h-[6px] rounded-full bg-[#eef0f4] dark:bg-[#2c2c2e] overflow-hidden">
+            <div id="kochMasteryBar" class="h-full rounded-full bg-[#0071e3] transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Unlocked Characters Section -->
+        <div class="mt-5">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[11px] font-semibold tracking-wider uppercase text-[#86868b] dark:text-[#8e8e93]">
+              UNLOCKED CHARACTERS (TAP TO HEAR)
+            </span>
+            <span id="kochUnlockedCount" class="font-mono text-[12px] text-[#86868b] dark:text-[#8e8e93]">2 of 40</span>
+          </div>
+          <div id="unlockedCharsGrid" class="flex flex-wrap gap-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Interactive Drill Card -->
+      <div class="apple-card bg-white dark:bg-[#1c1c1e] p-5 sm:p-6">
+        <!-- Top Control Row -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
+          <!-- Mode Toggle -->
+          <div class="inline-flex bg-[#f2f2f7] dark:bg-[#2c2c2e] p-[3px] rounded-xl">
+            <button id="btnModeSingle" onclick="setLearnMode('single')"
+              class="px-3.5 py-1.5 text-[13px] font-medium rounded-[9px] transition-all bg-white dark:bg-[#3a3a3c] text-[#1d1d1f] dark:text-white seg-active">
+              Single Instant
+            </button>
+            <button id="btnModeGroup" onclick="setLearnMode('group')"
+              class="px-3.5 py-1.5 text-[13px] font-medium rounded-[9px] transition-all text-[#6e6e73] dark:text-[#98989d]">
+              5-Char Groups
+            </button>
+          </div>
+
+          <!-- Drill Weak Spots Switch -->
+          <label class="flex items-center gap-2.5 cursor-pointer select-none">
+            <span class="ios-switch">
+              <input type="checkbox" id="toggleWeakSpots" onchange="toggleWeakSpots(this.checked)" />
+              <span class="ios-slider"></span>
+            </span>
+            <span class="text-[13.5px] font-medium text-[#6e6e73] dark:text-[#a1a1a6]">Drill Weak Spots</span>
+          </label>
+        </div>
+
+        <!-- Center Stage -->
+        <div class="py-10 sm:py-12 flex flex-col items-center justify-center text-center">
+          <!-- Visual Signal Lamp -->
+          <div id="learnLamp"
+            class="signal-lamp w-14 h-14 rounded-full bg-[#e5e5ea] dark:bg-[#2c2c2e] border-2 border-[#d1d1d6] dark:border-[#3a3a3c] mb-7">
+          </div>
+
+          <!-- Dynamic Feedback / Status Area -->
+          <div id="learnFeedbackArea" class="min-h-[52px] flex flex-col items-center justify-center mb-5 w-full max-w-md">
+            <p id="learnStatusText" class="text-[14.5px] text-[#6e6e73] dark:text-[#98989d]">
+              Press Start or Spacebar to begin
+            </p>
+            <!-- 5-Char Group Input (hidden in single mode) -->
+            <div id="learnGroupInputWrap" class="hidden w-full max-w-xs mt-2">
+              <input id="learnGroupInput" type="text" maxlength="5" autocomplete="off" spellcheck="false"
+                placeholder="Type 5 characters..."
+                class="w-full text-center font-mono text-[22px] tracking-[0.35em] uppercase px-4 py-2.5 rounded-xl bg-[#f2f2f7] dark:bg-[#2c2c2e] border border-transparent focus:border-[#0071e3] focus:bg-white dark:focus:bg-[#1c1c1e] outline-none transition-all" />
+              <p class="text-[11.5px] text-[#86868b] mt-1.5">Press Enter to check</p>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex items-center gap-2.5">
+            <button id="btnStartDrill" onclick="toggleLearnDrill()"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-[11px] text-[14px] font-semibold bg-[#0071e3] hover:bg-[#0077ed] text-white shadow-sm transition-all active:scale-[0.98]">
+              <svg id="iconStartPlay" class="w-3.5 h-3.5 fill-current" viewBox="0 0 16 16"><path d="M4 2.5l10 5.5-10 5.5V2.5z"/></svg>
+              <svg id="iconStartStop" class="w-3.5 h-3.5 fill-current hidden" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg>
+              <span id="textStartDrill">Start Drill</span>
+            </button>
+            <button id="btnReplayDrill" onclick="replayLearnDrill()"
+              class="px-4 py-2.5 rounded-[11px] text-[14px] font-medium bg-[#f2f2f7] dark:bg-[#2c2c2e] text-[#1d1d1f] dark:text-[#f5f5f7] hover:bg-[#e5e5ea] dark:hover:bg-[#3a3a3c] transition-all active:scale-[0.98]">
+              Replay
+            </button>
+          </div>
+
+          <!-- Mobile/Touch Answer Pad (shown during active Single Instant drill) -->
+          <div id="learnTouchPad" class="hidden mt-7 w-full max-w-lg pt-5 border-t border-black/[0.05] dark:border-white/[0.06]">
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-[#86868b] mb-2.5">Tap or Type Answer</p>
+            <div id="learnTouchKeys" class="flex flex-wrap justify-center gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 2: PRACTICE (REAL-WORLD COPY & SIGHT-READING)                -->
+    <!-- ================================================================ -->
+    <section id="tab-practice" class="tab-panel hidden space-y-5">
+      <div class="apple-card bg-white dark:bg-[#1c1c1e] p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-[20px] font-bold tracking-tight">Real-World Practice</h2>
+            <p class="text-[13.5px] text-[#6e6e73] dark:text-[#98989d]">Build head-copy speed with words, callsigns, QSOs, and sight-only flashes.</p>
+          </div>
+          <div class="flex items-center gap-3 font-mono text-[12.5px]">
+            <div class="px-3 py-1.5 rounded-lg bg-[#f2f2f7] dark:bg-[#2c2c2e]">
+              Streak: <span id="practiceStreak" class="font-semibold text-[#0071e3]">0</span>
+            </div>
+            <div class="px-3 py-1.5 rounded-lg bg-[#f2f2f7] dark:bg-[#2c2c2e]">
+              Acc: <span id="practiceAcc" class="font-semibold text-[#34c759]">100%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode Selector Pills -->
+        <div class="flex flex-wrap gap-2 pb-5 border-b border-black/[0.06] dark:border-white/[0.08]">
+          <button onclick="setPracticeMode('words')" data-pmode="words" class="pmode-btn px-3.5 py-1.5 rounded-xl text-[13px] font-medium transition-all">Common Words</button>
+          <button onclick="setPracticeMode('callsigns')" data-pmode="callsigns" class="pmode-btn px-3.5 py-1.5 rounded-xl text-[13px] font-medium transition-all">Callsigns</button>
+          <button onclick="setPracticeMode('sentences')" data-pmode="sentences" class="pmode-btn px-3.5 py-1.5 rounded-xl text-[13px] font-medium transition-all">Sentences &amp; QSOs</button>
+          <button onclick="setPracticeMode('numbers')" data-pmode="numbers" class="pmode-btn px-3.5 py-1.5 rounded-xl text-[13px] font-medium transition-all">Numbers &amp; Symbols</button>
+          <button onclick="setPracticeMode('sight')" data-pmode="sight" class="pmode-btn px-3.5 py-1.5 rounded-xl text-[13px] font-medium transition-all">Flash Sight-Only</button>
+        </div>
+
+        <!-- Practice Stage -->
+        <div class="py-8 flex flex-col items-center text-center">
+          <div id="practiceLamp"
+            class="signal-lamp w-14 h-14 rounded-full bg-[#e5e5ea] dark:bg-[#2c2c2e] border-2 border-[#d1d1d6] dark:border-[#3a3a3c] mb-5">
+          </div>
+
+          <p id="practicePromptHint" class="text-[13px] text-[#86868b] mb-4">
+            Listen carefully and type what you hear.
+          </p>
+
+          <!-- Input Field -->
+          <div class="w-full max-w-md mb-4">
+            <input id="practiceInput" type="text" autocomplete="off" spellcheck="false"
+              placeholder="Type decoded text here..."
+              class="w-full text-center font-mono text-[18px] uppercase tracking-wider px-4 py-3 rounded-xl bg-[#f2f2f7] dark:bg-[#2c2c2e] border border-transparent focus:border-[#0071e3] focus:bg-white dark:focus:bg-[#1c1c1e] outline-none transition-all" />
+          </div>
+
+          <!-- Diff Result Box -->
+          <div id="practiceDiffBox" class="hidden w-full max-w-md p-3.5 rounded-xl bg-[#f5f5f7] dark:bg-[#2c2c2e] mb-5 font-mono text-[16px] tracking-wider"></div>
+
+          <!-- Controls -->
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <button onclick="playPracticeItem(true)"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-[11px] text-[14px] font-semibold bg-[#0071e3] hover:bg-[#0077ed] text-white shadow-sm transition-all">
+              <span>▶ Next Item</span>
+            </button>
+            <button onclick="playPracticeItem(false)"
+              class="px-4 py-2.5 rounded-[11px] text-[14px] font-medium bg-[#f2f2f7] dark:bg-[#2c2c2e] hover:bg-[#e5e5ea] dark:hover:bg-[#3a3a3c] transition-all">
+              Replay
+            </button>
+            <button onclick="checkPracticeAnswer()"
+              class="px-4 py-2.5 rounded-[11px] text-[14px] font-medium bg-[#34c759] hover:bg-[#2db84e] text-white transition-all">
+              Check
+            </button>
+            <button onclick="revealPracticeAnswer()"
+              class="px-4 py-2.5 rounded-[11px] text-[14px] font-medium text-[#6e6e73] dark:text-[#a1a1a6] hover:bg-[#f2f2f7] dark:hover:bg-[#2c2c2e] transition-all">
+              Reveal
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 3: SEND (INTERACTIVE MORSE KEYER & TIMING COACH)             -->
+    <!-- ================================================================ -->
+    <section id="tab-send" class="tab-panel hidden space-y-5">
+      <div class="apple-card bg-white dark:bg-[#1c1c1e] p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
+          <div>
+            <h2 class="text-[20px] font-bold tracking-tight">Morse Keyer</h2>
+            <p class="text-[13.5px] text-[#6e6e73] dark:text-[#98989d]">Practice sending clean dits and dahs with real-time decoding.</p>
+          </div>
+          <!-- Keyer Mode Switcher -->
+          <div class="inline-flex bg-[#f2f2f7] dark:bg-[#2c2c2e] p-[3px] rounded-xl self-start">
+            <button onclick="setSendMode('straight')" data-smode="straight" class="smode-btn px-3 py-1.5 text-[13px] font-medium rounded-[9px] transition-all">Straight Key</button>
+            <button onclick="setSendMode('paddle')" data-smode="paddle" class="smode-btn px-3 py-1.5 text-[13px] font-medium rounded-[9px] transition-all">Iambic Paddle</button>
+            <button onclick="setSendMode('challenge')" data-smode="challenge" class="smode-btn px-3 py-1.5 text-[13px] font-medium rounded-[9px] transition-all">Send Challenge</button>
+          </div>
+        </div>
+
+        <!-- Send Challenge Banner -->
+        <div id="sendChallengeBox" class="hidden mt-4 p-4 rounded-xl bg-[#e8f2ff] dark:bg-[#0071e3]/15 border border-[#0071e3]/20 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#0071e3] dark:text-[#5ac8fa]">Target to Send</span>
+            <div id="sendChallengeTarget" class="font-mono text-[22px] font-bold tracking-widest text-[#1d1d1f] dark:text-white mt-0.5">CQ</div>
+          </div>
+          <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
+            <div class="inline-flex bg-white/80 dark:bg-[#1c1c1e]/80 p-[3px] rounded-lg border border-[#0071e3]/15">
+              <button onclick="setChallengeKeyer('straight')" data-ckeyer="straight" class="ckeyer-btn px-2.5 py-1 text-[12px] font-semibold rounded-[6px] transition-all bg-[#0071e3] text-white">Straight Key</button>
+              <button onclick="setChallengeKeyer('paddle')" data-ckeyer="paddle" class="ckeyer-btn px-2.5 py-1 text-[12px] font-medium rounded-[6px] transition-all text-[#6e6e73] dark:text-[#a1a1a6]">Iambic Paddle</button>
+            </div>
+            <span class="font-mono text-[13px] text-[#0071e3] dark:text-[#5ac8fa]">Score: <strong id="sendChallengeScore">0</strong></span>
+            <button onclick="nextSendChallenge()" class="px-3.5 py-1.5 rounded-lg bg-[#0071e3] text-white text-[13px] font-medium hover:bg-[#0077ed]">Skip / Next</button>
+          </div>
+        </div>
+
+        <!-- Live Tape & Decoded Text -->
+        <div class="mt-5 p-4 rounded-2xl bg-[#f5f5f7] dark:bg-[#2c2c2e] border border-black/[0.04] dark:border-white/[0.06]">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#86868b]">Decoded Output</span>
+            <div class="flex items-center gap-2">
+              <button onclick="backspaceSend()" class="text-[12px] px-2.5 py-1 rounded-md bg-white dark:bg-[#3a3a3c] hover:opacity-80">Backspace</button>
+              <button onclick="clearSend()" class="text-[12px] px-2.5 py-1 rounded-md bg-white dark:bg-[#3a3a3c] hover:opacity-80">Clear</button>
+            </div>
+          </div>
+          <div id="sendDecodedOutput" class="font-mono text-[24px] font-semibold tracking-wider min-h-[38px] break-all text-[#1d1d1f] dark:text-white">
+            <span class="text-[#aeaeb2] text-[15px] font-normal">Start keying to see decoded text...</span>
+          </div>
+          <div class="mt-2 pt-2 border-t border-black/[0.05] dark:border-white/[0.06] flex items-center justify-between">
+            <span class="text-[11px] uppercase tracking-wider text-[#86868b]">Current Symbol</span>
+            <span id="sendCurrentBuffer" class="font-mono text-[20px] font-bold tracking-[0.25em] text-[#0071e3] min-h-[28px]"></span>
+          </div>
+        </div>
+
+        <!-- Keyer Interactive Controls -->
+        <div class="mt-6 flex flex-col items-center">
+          <!-- Hold Duration Timing Bar (Straight Key / Challenge) -->
+          <div id="sendTimingMeterWrap" class="w-full max-w-sm mb-4">
+            <div class="flex items-center justify-between text-[11.5px] mb-1.5">
+              <span class="font-medium text-[#86868b]">Hold Duration Guide</span>
+              <span id="sendTimingLabel" class="font-mono font-semibold text-[#6e6e73] dark:text-[#a1a1a6]">Ready</span>
+            </div>
+            <div class="relative h-3 rounded-full bg-[#e5e5ea] dark:bg-[#2c2c2e] overflow-hidden">
+              <div id="sendTimingFill" class="h-full w-0 rounded-full bg-[#0071e3] transition-colors duration-75"></div>
+              <!-- Ideal Dit marker (25%) -->
+              <div class="absolute top-0 bottom-0 left-[25%] w-[1.5px] bg-black/15 dark:bg-white/20" title="Ideal Dit"></div>
+              <!-- Dit/Dah Threshold marker (50%) -->
+              <div class="absolute top-0 bottom-0 left-[50%] w-[2px] bg-[#ff9500]" title="Dit / Dah Threshold"></div>
+              <!-- Ideal Dah marker (75%) -->
+              <div class="absolute top-0 bottom-0 left-[75%] w-[1.5px] bg-black/15 dark:bg-white/20" title="Ideal Dah"></div>
+            </div>
+            <div class="relative flex justify-between text-[10px] font-mono text-[#86868b] mt-1 px-0.5">
+              <span>0ms</span>
+              <span class="text-[#0071e3]">· DIT</span>
+              <span class="text-[#ff9500] font-semibold">| SPLIT</span>
+              <span class="text-[#34c759]">— DAH</span>
+              <span id="sendTimingMaxLabel">240ms</span>
+            </div>
+          </div>
+
+          <!-- Straight Key Button -->
+          <div id="straightKeyArea" class="w-full flex flex-col items-center">
+            <button id="btnStraightKey"
+              onmousedown="straightKeyDown()" onmouseup="straightKeyUp()" onmouseleave="straightKeyUp()"
+              ontouchstart="event.preventDefault(); straightKeyDown()" ontouchend="event.preventDefault(); straightKeyUp()"
+              class="w-full max-w-sm h-28 rounded-2xl bg-[#0071e3] hover:bg-[#0077ed] active:scale-[0.98] text-white font-semibold text-[16px] shadow-md flex flex-col items-center justify-center gap-1 select-none transition-transform">
+              <span>HOLD TO KEY</span>
+              <span class="text-[12px] font-normal opacity-80">or press &amp; hold Spacebar</span>
+            </button>
+          </div>
+
+          <!-- Iambic Paddle Buttons -->
+          <div id="paddleKeyArea" class="hidden w-full max-w-md grid grid-cols-2 gap-3">
+            <button id="btnPaddleDit"
+              onmousedown="paddleTrigger('.')" ontouchstart="event.preventDefault(); paddleTrigger('.')"
+              class="h-28 rounded-2xl bg-[#0071e3] hover:bg-[#0077ed] active:scale-[0.97] text-white font-semibold text-[18px] shadow-md flex flex-col items-center justify-center select-none transition-transform">
+              <span class="text-[28px] leading-none">·</span>
+              <span class="text-[13px] mt-1">DIT (Z / ←)</span>
+            </button>
+            <button id="btnPaddleDah"
+              onmousedown="paddleTrigger('-')" ontouchstart="event.preventDefault(); paddleTrigger('-')"
+              class="h-28 rounded-2xl bg-[#1d1d1f] dark:bg-[#3a3a3c] hover:opacity-90 active:scale-[0.97] text-white font-semibold text-[18px] shadow-md flex flex-col items-center justify-center select-none transition-transform">
+              <span class="text-[28px] leading-none">—</span>
+              <span class="text-[13px] mt-1">DAH (X / →)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 4: STUDIO (TRANSLATOR, REFERENCE CHART & MASTERY HEATMAP)    -->
+    <!-- ================================================================ -->
+    <section id="tab-studio" class="tab-panel hidden space-y-5">
+
+      <!-- Card 1: Live Text <-> Morse Translator -->
+      <div class="apple-card bg-white dark:bg-[#1c1c1e] p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-[20px] font-bold tracking-tight">Live Translator &amp; Player</h2>
+            <p class="text-[13.5px] text-[#6e6e73] dark:text-[#98989d]">Type English or Morse (`.` and `-`) for instant translation and synchronized audio/light playback.</p>
+          </div>
+          <div id="studioLamp" class="signal-lamp w-10 h-10 rounded-full bg-[#e5e5ea] dark:bg-[#2c2c2e] border-2 border-[#d1d1d6] dark:border-[#3a3a3c] shrink-0"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-[12px] font-semibold uppercase tracking-wider text-[#86868b]">Text</label>
+              <button onclick="copyField('studioTextInput')" class="text-[12px] text-[#0071e3] font-medium hover:underline">Copy</button>
+            </div>
+            <textarea id="studioTextInput" rows="3" oninput="translateFromText()" placeholder="Type text like SOS or HELLO WORLD..."
+              class="w-full p-3.5 rounded-xl bg-[#f5f5f7] dark:bg-[#2c2c2e] text-[15px] outline-none border border-transparent focus:border-[#0071e3] resize-none"></textarea>
+          </div>
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-[12px] font-semibold uppercase tracking-wider text-[#86868b]">Morse Code</label>
+              <button onclick="copyField('studioMorseInput')" class="text-[12px] text-[#0071e3] font-medium hover:underline">Copy</button>
+            </div>
+            <textarea id="studioMorseInput" rows="3" oninput="translateFromMorse()" placeholder="... --- ..."
+              class="w-full p-3.5 rounded-xl bg-[#f5f5f7] dark:bg-[#2c2c2e] font-mono text-[15px] tracking-wider outline-none border border-transparent focus:border-[#0071e3] resize-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Studio Morse Input Mode Selector & Live Keyer -->
+        <div class="mt-4 p-4 rounded-2xl bg-[#f5f5f7] dark:bg-[#2c2c2e]/70 border border-black/[0.04] dark:border-white/[0.06]">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <span class="text-[11.5px] font-semibold uppercase tracking-wider text-[#86868b]">Morse Input Method</span>
+            <div class="inline-flex bg-[#e5e5ea]/70 dark:bg-[#1c1c1e] p-[3px] rounded-xl self-start">
+              <button onclick="setStudioInputMode('manual')" data-stmode="manual" class="stmode-btn px-3 py-1 text-[12.5px] font-medium rounded-[8px] transition-all">Manual (. -)</button>
+              <button onclick="setStudioInputMode('spacebar')" data-stmode="spacebar" class="stmode-btn px-3 py-1 text-[12.5px] font-medium rounded-[8px] transition-all">Spacebar Key</button>
+              <button onclick="setStudioInputMode('paddles')" data-stmode="paddles" class="stmode-btn px-3 py-1 text-[12.5px] font-medium rounded-[8px] transition-all">Z/X &amp; Arrows</button>
+            </div>
+          </div>
+
+          <!-- Spacebar Keyer Area + Hold Duration Bar -->
+          <div id="studioSpacebarPanel" class="hidden mt-4 space-y-3">
+            <div class="w-full">
+              <div class="flex items-center justify-between text-[11.5px] mb-1.5">
+                <span class="font-medium text-[#86868b]">Spacebar Hold Duration</span>
+                <span id="studioTimingLabel" class="font-mono font-semibold text-[#6e6e73] dark:text-[#a1a1a6]">Ready</span>
+              </div>
+              <div class="relative h-3 rounded-full bg-[#e5e5ea] dark:bg-[#1c1c1e] overflow-hidden">
+                <div id="studioTimingFill" class="h-full w-0 rounded-full bg-[#0071e3] transition-colors duration-75"></div>
+                <div class="absolute top-0 bottom-0 left-[25%] w-[1.5px] bg-black/15 dark:bg-white/20"></div>
+                <div class="absolute top-0 bottom-0 left-[50%] w-[2px] bg-[#ff9500]"></div>
+                <div class="absolute top-0 bottom-0 left-[75%] w-[1.5px] bg-black/15 dark:bg-white/20"></div>
+              </div>
+              <div class="flex justify-between text-[10px] font-mono text-[#86868b] mt-1">
+                <span>0ms</span>
+                <span class="text-[#0071e3]">· DIT</span>
+                <span class="text-[#ff9500] font-semibold">| SPLIT</span>
+                <span class="text-[#34c759]">— DAH</span>
+                <span id="studioTimingMaxLabel">240ms</span>
+              </div>
+            </div>
+            <button id="btnStudioSpaceKey"
+              onmousedown="studioKeyDown()" onmouseup="studioKeyUp()" onmouseleave="studioKeyUp()"
+              ontouchstart="event.preventDefault(); studioKeyDown()" ontouchend="event.preventDefault(); studioKeyUp()"
+              class="w-full py-3 rounded-xl bg-[#0071e3] hover:bg-[#0077ed] active:scale-[0.99] text-white font-semibold text-[14px] shadow-sm select-none transition-transform">
+              Hold Spacebar (or Press Here) to Type Morse
+            </button>
+          </div>
+
+          <!-- Z/X & Arrow Keys Paddle Panel -->
+          <div id="studioPaddlesPanel" class="hidden mt-4 grid grid-cols-2 gap-2.5">
+            <button
+              onmousedown="studioPaddle('.')" ontouchstart="event.preventDefault(); studioPaddle('.')"
+              class="py-3 rounded-xl bg-[#0071e3] hover:bg-[#0077ed] active:scale-[0.98] text-white font-semibold text-[14px] shadow-sm select-none transition-transform">
+              · DIT (Z / ←)
+            </button>
+            <button
+              onmousedown="studioPaddle('-')" ontouchstart="event.preventDefault(); studioPaddle('-')"
+              class="py-3 rounded-xl bg-[#1d1d1f] dark:bg-[#3a3a3c] hover:opacity-90 active:scale-[0.98] text-white font-semibold text-[14px] shadow-sm select-none transition-transform">
+              — DAH (X / →)
+            </button>
+          </div>
+        </div>
+
+        <!-- Playback Highlight Bar -->
+        <div id="studioHighlightBar" class="hidden mt-3 p-3 rounded-xl bg-[#f5f5f7] dark:bg-[#2c2c2e] font-mono text-[15px] flex flex-wrap gap-1.5"></div>
+
+        <div class="mt-4 flex flex-wrap items-center gap-2.5">
+          <button id="btnStudioPlay" onclick="toggleStudioPlayback()"
+            class="px-5 py-2 rounded-[10px] text-[13.5px] font-semibold bg-[#0071e3] hover:bg-[#0077ed] text-white transition-colors">
+            ▶ Play Audio + Light
+          </button>
+          <button onclick="clearStudio()"
+            class="px-4 py-2 rounded-[10px] text-[13.5px] font-medium bg-[#f2f2f7] dark:bg-[#2c2c2e] hover:bg-[#e5e5ea] dark:hover:bg-[#3a3a3c] transition-colors">
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- Card 2: Interactive Complete Reference Chart -->
+      <div class="apple-card bg-white dark:bg-[#1c1c1e] p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-[18px] font-bold tracking-tight">Sight &amp; Sound Reference Chart</h3>
+            <p class="text-[13px] text-[#6e6e73] dark:text-[#98989d]">Tap any character to hear its rhythm and see it flash.</p>
+          </div>
+        </div>
+        <div id="referenceChartGrid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Card 3: Mastery Heatmap -->
+      <div class="apple-card bg-white dark:bg-[#1c1c1e] p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-[18px] font-bold tracking-tight">Mastery Heatmap</h3>
+            <p class="text-[13px] text-[#6e6e73] dark:text-[#98989d]">Your accuracy across all 40 Koch characters.</p>
+          </div>
+          <button onclick="openModal('resetModal')"
+            class="self-start sm:self-auto px-3.5 py-1.5 rounded-lg text-[12.5px] font-medium text-[#ff3b30] bg-[#ff3b30]/10 hover:bg-[#ff3b30]/15 transition-colors">
+            Reset Progress
+          </button>
+        </div>
+        <div id="masteryHeatmapGrid" class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#1d1d1f] dark:bg-white text-white dark:text-[#1d1d1f] text-[13px] font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+    Copied to clipboard
+  </div>
+
+  <!-- ==================== AUDIO & SETTINGS MODAL ==================== -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-sm p-4" onclick="if(event.target===this) closeModal('settingsModal')">
+    <div class="apple-card bg-white dark:bg-[#1c1c1e] w-full max-w-md p-6 animate-pop">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-[18px] font-bold">Audio &amp; Training Settings</h3>
+        <button onclick="closeModal('settingsModal')" class="w-7 h-7 rounded-full bg-[#f2f2f7] dark:bg-[#2c2c2e] flex items-center justify-center text-[#6e6e73] hover:text-[#1d1d1f] dark:hover:text-white">✕</button>
+      </div>
+
+      <div class="space-y-5">
+        <!-- Character Speed -->
+        <div>
+          <div class="flex justify-between text-[13.5px] mb-1.5">
+            <span class="font-medium">Character Speed</span>
+            <span id="valCharWpm" class="font-mono font-semibold text-[#0071e3]">20 WPM</span>
+          </div>
+          <input id="sliderCharWpm" type="range" min="5" max="40" value="20" oninput="updateSetting('charWpm', +this.value)" class="w-full" />
+        </div>
+
+        <!-- Effective / Farnsworth Speed -->
+        <div>
+          <div class="flex justify-between text-[13.5px] mb-1.5">
+            <span class="font-medium">Effective (Farnsworth) Speed</span>
+            <span id="valEffWpm" class="font-mono font-semibold text-[#0071e3]">10 WPM</span>
+          </div>
+          <input id="sliderEffWpm" type="range" min="5" max="40" value="10" oninput="updateSetting('effWpm', +this.value)" class="w-full" />
+          <p class="text-[11.5px] text-[#86868b] mt-1">Adds extra spacing between letters while keeping character rhythms crisp.</p>
+        </div>
+
+        <!-- Tone Frequency -->
+        <div>
+          <div class="flex justify-between text-[13.5px] mb-1.5">
+            <span class="font-medium">Tone Pitch</span>
+            <span id="valFreq" class="font-mono font-semibold text-[#0071e3]">650 Hz</span>
+          </div>
+          <input id="sliderFreq" type="range" min="400" max="1000" step="10" value="650" oninput="updateSetting('freq', +this.value)" class="w-full" />
+        </div>
+
+        <!-- Volume -->
+        <div>
+          <div class="flex justify-between text-[13.5px] mb-1.5">
+            <span class="font-medium">Volume</span>
+            <span id="valVolume" class="font-mono font-semibold text-[#0071e3]">70%</span>
+          </div>
+          <input id="sliderVolume" type="range" min="0" max="100" value="70" oninput="updateSetting('volume', +this.value)" class="w-full" />
+        </div>
+
+        <!-- Visual Lamp Toggle -->
+        <div class="flex items-center justify-between pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
+          <div>
+            <div class="text-[13.5px] font-medium">Visual Signal Lamp</div>
+            <div class="text-[11.5px] text-[#86868b]">Flash lamp in sync with dits &amp; dahs</div>
+          </div>
+          <label class="ios-switch">
+            <input id="toggleLamp" type="checkbox" checked onchange="updateSetting('visualLamp', this.checked)" />
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+
+        <!-- Show Hint on Mistake -->
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-[13.5px] font-medium">Show Morse Hint on Mistake</div>
+            <div class="text-[11.5px] text-[#86868b]">Display dot-dash pattern when you miss</div>
+          </div>
+          <label class="ios-switch">
+            <input id="toggleHint" type="checkbox" checked onchange="updateSetting('showHint', this.checked)" />
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="mt-6 flex justify-between items-center gap-2">
+        <div class="flex items-center gap-2">
+          <button onclick="cw.playText('CQ')" class="px-3.5 py-2 rounded-xl text-[13px] font-medium bg-[#f2f2f7] dark:bg-[#2c2c2e] hover:bg-[#e5e5ea] dark:hover:bg-[#3a3a3c]">
+            Test Tone
+          </button>
+          <button onclick="resetDefaultSettings()" class="px-3.5 py-2 rounded-xl text-[13px] font-medium text-[#ff3b30] bg-[#ff3b30]/10 hover:bg-[#ff3b30]/15 transition-colors">
+            Reset Defaults
+          </button>
+        </div>
+        <button onclick="closeModal('settingsModal')" class="px-5 py-2 rounded-xl text-[13.5px] font-semibold bg-[#0071e3] text-white hover:bg-[#0077ed]">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HELP BOX MODAL ==================== -->
+  <div id="helpModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-sm p-4" onclick="if(event.target===this) closeModal('helpModal')">
+    <div class="apple-card bg-white dark:bg-[#1c1c1e] w-full max-w-lg max-h-[85vh] overflow-y-auto p-6 animate-pop">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-[19px] font-bold">How to Master Morse Code Fast</h3>
+        <button onclick="closeModal('helpModal')" class="w-7 h-7 rounded-full bg-[#f2f2f7] dark:bg-[#2c2c2e] flex items-center justify-center text-[#6e6e73]">✕</button>
+      </div>
+
+      <div class="space-y-4 text-[13.5px] leading-relaxed text-[#3a3a3c] dark:text-[#d1d1d6]">
+        <div class="p-3.5 rounded-xl bg-[#f5f5f7] dark:bg-[#2c2c2e]">
+          <h4 class="font-semibold text-[#1d1d1f] dark:text-white mb-1">1. The Koch Method</h4>
+          <p>Never memorize visual dot-dash charts slowly. Start at <strong>20 WPM</strong> with just 2 characters (<code>K</code> and <code>M</code>). Once you hit <strong>90% accuracy</strong>, unlock the next character. Your brain learns the <em>sound rhythm</em> directly.</p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-[#f5f5f7] dark:bg-[#2c2c2e]">
+          <h4 class="font-semibold text-[#1d1d1f] dark:text-white mb-1">2. Farnsworth Timing (20/10 WPM)</h4>
+          <p>Characters are played at a fast 20 WPM so they sound like a single musical unit, while extra silence is added between letters (10 WPM effective) to give you time to recognize them.</p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-[#f5f5f7] dark:bg-[#2c2c2e]">
+          <h4 class="font-semibold text-[#1d1d1f] dark:text-white mb-1">3. Morse Timing Rules (1 : 3 : 7)</h4>
+          <ul class="list-disc pl-5 space-y-0.5 mt-1">
+            <li><strong>Dit (·):</strong> 1 unit</li>
+            <li><strong>Dah (—):</strong> 3 units</li>
+            <li><strong>Space between parts of a letter:</strong> 1 unit</li>
+            <li><strong>Space between letters:</strong> 3 units</li>
+            <li><strong>Space between words:</strong> 7 units</li>
+          </ul>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-[#f5f5f7] dark:bg-[#2c2c2e]">
+          <h4 class="font-semibold text-[#1d1d1f] dark:text-white mb-1">4. Keyboard Shortcuts</h4>
+          <div class="grid grid-cols-2 gap-2 mt-1.5 font-mono text-[12px]">
+            <div><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-[#3a3a3c] border border-black/10">Space</kbd> Start / Replay / Key</div>
+            <div><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-[#3a3a3c] border border-black/10">Enter</kbd> Submit Answer</div>
+            <div><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-[#3a3a3c] border border-black/10">Esc</kbd> Stop Drill</div>
+            <div><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-[#3a3a3c] border border-black/10">Z / X</kbd> Iambic Paddles</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end">
+        <button onclick="closeModal('helpModal')" class="px-5 py-2 rounded-xl text-[13.5px] font-semibold bg-[#0071e3] text-white hover:bg-[#0077ed]">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RESET CONFIRMATION MODAL ==================== -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-sm p-4" onclick="if(event.target===this) closeModal('resetModal')">
+    <div class="apple-card bg-white dark:bg-[#1c1c1e] w-full max-w-sm p-6 animate-pop text-center">
+      <h3 class="text-[17px] font-bold mb-2">Reset All Progress?</h3>
+      <p class="text-[13.5px] text-[#6e6e73] dark:text-[#98989d] mb-5">This will reset your Koch level to 1 and clear all per-character accuracy statistics.</p>
+      <div class="flex gap-2.5 justify-center">
+        <button onclick="closeModal('resetModal')" class="px-4 py-2 rounded-xl text-[13.5px] font-medium bg-[#f2f2f7] dark:bg-[#2c2c2e]">Cancel</button>
+        <button onclick="confirmResetProgress()" class="px-4 py-2 rounded-xl text-[13.5px] font-semibold bg-[#ff3b30] text-white">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    /* =========================================================================
+       1. MORSE DATA & KOCH SEQUENCE
+       ========================================================================= */
+    const KOCH_ORDER = [
+      'K','M','R','S','U','A','P','T','L','O',
+      'W','I','.','N','J','E','F','0','Y','V',
+      ',','G','5','/','Q','9','Z','H','3','8',
+      'B','?','4','2','7','C','1','D','6','X'
+    ];
+
+    const MORSE_MAP = {
+      'A':'.-',   'B':'-...', 'C':'-.-.', 'D':'-..',  'E':'.',    'F':'..-.',
+      'G':'--.',  'H':'....', 'I':'..',   'J':'.---', 'K':'-.-',  'L':'.-..',
+      'M':'--',   'N':'-.',   'O':'---',  'P':'.--.', 'Q':'--.-', 'R':'.-.',
+      'S':'...',  'T':'-',    'U':'..-',  'V':'...-', 'W':'.--',  'X':'-..-',
+      'Y':'-.--', 'Z':'--..',
+      '0':'-----','1':'.----','2':'..---','3':'...--','4':'....-',
+      '5':'.....','6':'-....','7':'--...','8':'---..','9':'----.',
+      '.':'.-.-.-', ',':'--..--', '?':'..--..', '/':'-..-.', '=':'-...-', '+':'.-.-.'
+    };
+
+    const REVERSE_MORSE = Object.fromEntries(Object.entries(MORSE_MAP).map(([k,v]) => [v,k]));
+
+    const PRACTICE_BANK = {
+      words: [
+        'THE','AND','FOR','ARE','BUT','NOT','YOU','ALL','CAN','HER','WAS','ONE','OUR','OUT','DAY','GET','HAS','HIM','HIS','HOW',
+        'MAN','NEW','NOW','OLD','SEE','TWO','WAY','WHO','BOY','DID','ITS','LET','PUT','SAY','SHE','TOO','USE','TIME','WORK','GOOD',
+        'CODE','WAVE','RADIO','SIGNAL','SPEED','SOUND','LIGHT','LEARN','QUICK','SMART','CLEAR','VOICE','WORLD','EARTH','SPACE','WATER',
+        'HOUSE','PLACE','GREAT','SMALL','RIGHT','THINK','FOUND','STILL','EVERY','NEVER','UNDER','AFTER','FIRST','WATER','WHERE','WHICH',
+        'ABOUT','WOULD','THERE','THEIR','OTHER','COULD','THESE','BEING','MIGHT','WHILE','AGAIN','POINT','NIGHT','HEART','POWER','MORSE'
+      ],
+      callsigns: [
+        'W1AW','K2ABC','N3XYZ','VE3QRP','G4MTC','DL1CW','JA1RL','VK2DX','VU2CW','K6KPH',
+        'W6WX','N0NI','AA1A','KB9VBR','KC1DEF','W7RN','K9CT','VE7CC','G3PQA','OH2BH'
+      ],
+      sentences: [
+        'CQ CQ DE W1AW K',
+        'RST 599 IN NYC',
+        'TNX FER QSO 73',
+        'NAME IS ALEX',
+        'WX IS SUNNY',
+        'PSE QRS',
+        'GOOD MORNING',
+        'HOW COPY',
+        'SOLID COPY',
+        'QRZ DE K2ABC'
+      ],
+      numbers: [
+        '599','73','88','14.025','7.030','2026','100W','40M','3.14','90/10','5/9','12345','67890','24/7'
+      ]
+    };
+
+    /* =========================================================================
+       2. PERSISTENT STATE
+       ========================================================================= */
+    const DEFAULT_STATE = {
+      theme: 'light',
+      kochLevel: 1, // 1 to 39 (level 1 = 2 chars: K, M; level 39 = 40 chars)
+      maxUnlockedLevel: 1, // Must master previous level (>=90%, min 10 tries) to unlock next
+      learnMode: 'single', // 'single' | 'group'
+      weakSpots: false,
+      settings: {
+        charWpm: 20,
+        effWpm: 10,
+        freq: 650,
+        volume: 70,
+        visualLamp: true,
+        showHint: true
+      },
+      stats: {}, // { 'K': { correct: 0, total: 0 } }
+      levelSession: { correct: 0, total: 0 }
+    };
+
+    let state = loadState();
+    let activeTab = 'learn';
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('morse_app_v1'));
+        if (!saved) return structuredClone(DEFAULT_STATE);
+        const merged = {
+          ...structuredClone(DEFAULT_STATE),
+          ...saved,
+          settings: { ...DEFAULT_STATE.settings, ...(saved.settings || {}) },
+          stats: saved.stats || {},
+          levelSession: saved.levelSession || { correct: 0, total: 0 }
+        };
+        merged.maxUnlockedLevel = Math.max(merged.kochLevel || 1, merged.maxUnlockedLevel || 1);
+        return merged;
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('morse_app_v1', JSON.stringify(state));
+      } catch {}
+    }
+
+    /* =========================================================================
+       3. WEB AUDIO API CW SYNTHESIZER (FARNSWORTH TIMING + CLICK-FREE)
+       ========================================================================= */
+    class CWSynthesizer {
+      constructor() {
+        this.ctx = null;
+        this.timers = [];
+        this.activeNodes = [];
+        this.sidetoneOsc = null;
+        this.sidetoneGain = null;
+        this.isPlaying = false;
+      }
+
+      ensureCtx() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      getTimings() {
+        const c = Math.max(5, state.settings.charWpm);
+        const e = Math.min(c, Math.max(5, state.settings.effWpm));
+        const dot = 1.2 / c;
+        const dash = 3 * dot;
+        const intra = dot;
+        let interChar = 3 * dot;
+        let interWord = 7 * dot;
+        if (e < c) {
+          const ta = (60 * c - 37.2 * e) / (c * e);
+          interChar = (3 * ta) / 19;
+          interWord = (7 * ta) / 19;
+        }
+        return { dot, dash, intra, interChar, interWord };
+      }
+
+      stop() {
+        this.timers.forEach(t => clearTimeout(t));
+        this.timers = [];
+        this.activeNodes.forEach(n => {
+          try { n.stop(); n.disconnect(); } catch {}
+        });
+        this.activeNodes = [];
+        this.isPlaying = false;
+        setLampState(false);
+        setNavDot(false);
+      }
+
+      playText(text, options = {}) {
+        const {
+          silent = false,
+          lampId = null,
+          onCharStart = null,
+          onComplete = null
+        } = options;
+
+        this.stop();
+        if (!silent) this.ensureCtx();
+
+        const { dot, dash, intra, interChar, interWord } = this.getTimings();
+        const vol = (state.settings.volume / 100) * 0.45;
+        const freq = state.settings.freq;
+        const ramp = 0.005; // 5ms click-free envelope
+
+        const now = this.ctx ? this.ctx.currentTime + 0.04 : 0;
+        let offset = 0;
+        this.isPlaying = true;
+        setNavDot(true);
+
+        const cleanText = text.toUpperCase();
+        for (let i = 0; i < cleanText.length; i++) {
+          const ch = cleanText[i];
+          if (ch === ' ') {
+            offset += interWord;
+            continue;
+          }
+          const code = MORSE_MAP[ch];
+          if (!code) continue;
+
+          if (onCharStart) {
+            const idx = i;
+            this.timers.push(setTimeout(() => onCharStart(idx, ch), offset * 1000));
+          }
+
+          for (let j = 0; j < code.length; j++) {
+            const sym = code[j];
+            const dur = sym === '-' ? dash : dot;
+
+            // Schedule audio tone
+            if (!silent && this.ctx && vol > 0) {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now + offset);
+
+              gain.gain.setValueAtTime(0, now + offset);
+              gain.gain.linearRampToValueAtTime(vol, now + offset + ramp);
+              gain.gain.setValueAtTime(vol, now + offset + dur - ramp);
+              gain.gain.linearRampToValueAtTime(0, now + offset + dur);
+
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + offset);
+              osc.stop(now + offset + dur + 0.01);
+              this.activeNodes.push(osc);
+            }
+
+            // Schedule visual lamp
+            if (lampId && (state.settings.visualLamp || silent)) {
+              const startMs = offset * 1000;
+              const endMs = (offset + dur) * 1000;
+              this.timers.push(setTimeout(() => setLampState(true, lampId), startMs));
+              this.timers.push(setTimeout(() => setLampState(false, lampId), endMs));
+            }
+
+            offset += dur;
+            if (j < code.length - 1) offset += intra;
+          }
+          offset += interChar;
+        }
+
+        this.timers.push(setTimeout(() => {
+          this.isPlaying = false;
+          setNavDot(false);
+          setLampState(false, lampId);
+          if (onComplete) onComplete();
+        }, offset * 1000 + 20));
+      }
+
+      // Live sidetone for Send tab
+      sidetoneOn() {
+        this.ensureCtx();
+        if (this.sidetoneOsc) return;
+        const vol = (state.settings.volume / 100) * 0.45;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(state.settings.freq, this.ctx.currentTime);
+        gain.gain.setValueAtTime(0, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(vol, this.ctx.currentTime + 0.005);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        this.sidetoneOsc = osc;
+        this.sidetoneGain = gain;
+        setNavDot(true);
+      }
+
+      sidetoneOff() {
+        if (!this.sidetoneOsc || !this.ctx) return;
+        const osc = this.sidetoneOsc;
+        const gain = this.sidetoneGain;
+        this.sidetoneOsc = null;
+        this.sidetoneGain = null;
+        const now = this.ctx.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(gain.gain.value, now);
+        gain.gain.linearRampToValueAtTime(0, now + 0.005);
+        setTimeout(() => {
+          try { osc.stop(); osc.disconnect(); } catch {}
+        }, 15);
+        setNavDot(false);
+      }
+    }
+
+    const cw = new CWSynthesizer();
+
+    function setLampState(lit, specificId = null) {
+      const ids = specificId ? [specificId] : ['learnLamp', 'practiceLamp', 'studioLamp'];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('lit', lit);
+      });
+    }
+
+    function setNavDot(active) {
+      const dot = document.getElementById('navAudioDot');
+      if (!dot) return;
+      dot.className = active
+        ? 'w-2 h-2 rounded-full bg-[#0071e3] transition-colors'
+        : 'w-2 h-2 rounded-full bg-[#c7c7cc] dark:bg-[#636366] transition-colors';
+    }
+
+    /* =========================================================================
+       4. THEME, NAVIGATION & MODALS
+       ========================================================================= */
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', state.theme === 'dark');
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+    }
+
+    function switchTab(tab) {
+      cw.stop();
+      stopLearnDrill();
+      activeTab = tab;
+
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        if (isActive) {
+          btn.className = 'nav-tab px-4 py-1.5 text-[13.5px] font-semibold rounded-[9px] transition-all bg-white dark:bg-[#3a3a3c] text-[#1d1d1f] dark:text-white seg-active';
+        } else {
+          btn.className = 'nav-tab px-4 py-1.5 text-[13.5px] font-medium rounded-[9px] transition-all text-[#6e6e73] dark:text-[#98989d] hover:text-[#1d1d1f] dark:hover:text-white';
+        }
+      });
+
+      if (tab === 'studio') renderHeatmap();
+      if (tab === 'practice' && !practiceCurrent) setPracticeMode(practiceMode);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('opacity-0'), 1800);
+    }
+
+    function updateSetting(key, val) {
+      state.settings[key] = val;
+      if (key === 'charWpm' && state.settings.effWpm > val) {
+        state.settings.effWpm = val;
+        document.getElementById('sliderEffWpm').value = val;
+      }
+      if (key === 'effWpm' && val > state.settings.charWpm) {
+        state.settings.charWpm = val;
+        document.getElementById('sliderCharWpm').value = val;
+      }
+      syncSettingsUI();
+      saveState();
+    }
+
+    function syncSettingsUI() {
+      const s = state.settings;
+      document.getElementById('navWpmBadge').textContent = `${s.charWpm}/${s.effWpm} WPM`;
+      document.getElementById('valCharWpm').textContent = `${s.charWpm} WPM`;
+      document.getElementById('valEffWpm').textContent = `${s.effWpm} WPM`;
+      document.getElementById('valFreq').textContent = `${s.freq} Hz`;
+      document.getElementById('valVolume').textContent = `${s.volume}%`;
+      document.getElementById('sliderCharWpm').value = s.charWpm;
+      document.getElementById('sliderEffWpm').value = s.effWpm;
+      document.getElementById('sliderFreq').value = s.freq;
+      document.getElementById('sliderVolume').value = s.volume;
+      document.getElementById('toggleLamp').checked = s.visualLamp;
+      document.getElementById('toggleHint').checked = s.showHint;
+      updateTimingMaxLabels();
+    }
+
+    function resetDefaultSettings() {
+      state.settings = structuredClone(DEFAULT_STATE.settings);
+      syncSettingsUI();
+      saveState();
+      showToast('WPM & audio settings reset to defaults');
+    }
+
+    /* =========================================================================
+       5. TAB 1: LEARN (KOCH METHOD & DRILL ENGINE)
+       ========================================================================= */
+    let learnActive = false;
+    let learnTarget = '';
+    let learnWaitingInput = false;
+
+    function getUnlockedChars() {
+      return KOCH_ORDER.slice(0, state.kochLevel + 1);
+    }
+
+    function formatMorseVisual(code) {
+      return code.split('').map(c => c === '.' ? '·' : '—').join(' ');
+    }
+
+    function renderKochCard() {
+      const unlocked = getUnlockedChars();
+      document.getElementById('kochLevelBadge').textContent = `Level ${state.kochLevel} / 39`;
+      document.getElementById('kochUnlockedCount').textContent = `${unlocked.length} of 40`;
+      document.getElementById('btnPrevLevel').disabled = state.kochLevel <= 1;
+
+      const isNextLocked = state.kochLevel >= state.maxUnlockedLevel;
+      const nextBtn = document.getElementById('btnNextLevel');
+      nextBtn.disabled = state.kochLevel >= 39 || isNextLocked;
+      nextBtn.title = isNextLocked
+        ? 'Reach 90% accuracy (min 10 attempts) on this level to unlock'
+        : 'Advance to next Koch level';
+      document.getElementById('iconNextLock').classList.toggle('hidden', !isNextLocked || state.kochLevel >= 39);
+
+      // Mastery progress
+      const { correct, total } = state.levelSession;
+      const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+      document.getElementById('kochMasteryText').textContent = `${pct}% (${correct}/${total})`;
+      const bar = document.getElementById('kochMasteryBar');
+      bar.style.width = `${pct}%`;
+      bar.className = `h-full rounded-full transition-all duration-300 ${pct >= 90 && total >= 10 ? 'bg-[#34c759]' : 'bg-[#0071e3]'}`;
+
+      // Unlocked pills
+      const grid = document.getElementById('unlockedCharsGrid');
+      grid.innerHTML = '';
+      unlocked.forEach(ch => {
+        const st = state.stats[ch] || { correct: 0, total: 0 };
+        const acc = st.total > 0 ? st.correct / st.total : null;
+        let dotColor = 'bg-[#c7c7cc] dark:bg-[#636366]';
+        if (acc !== null) {
+          dotColor = acc >= 0.9 ? 'bg-[#34c759]' : acc >= 0.7 ? 'bg-[#ff9500]' : 'bg-[#ff3b30]';
+        }
+        const btn = document.createElement('button');
+        btn.className = 'group inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#f5f5f7] dark:bg-[#2c2c2e] hover:bg-[#e8f2ff] dark:hover:bg-[#0071e3]/20 border border-black/[0.04] dark:border-white/[0.06] transition-all active:scale-95';
+        btn.innerHTML = `
+          <span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>
+          <span class="font-semibold text-[14px] text-[#1d1d1f] dark:text-white">${ch}</span>
+          <span class="font-mono text-[12px] text-[#86868b] group-hover:text-[#0071e3]">${formatMorseVisual(MORSE_MAP[ch])}</span>
+        `;
+        btn.onclick = () => cw.playText(ch, { lampId: 'learnLamp' });
+        grid.appendChild(btn);
+      });
+
+      // Touch pad keys
+      const pad = document.getElementById('learnTouchKeys');
+      pad.innerHTML = '';
+      unlocked.forEach(ch => {
+        const b = document.createElement('button');
+        b.className = 'min-w-[40px] h-10 px-2.5 rounded-xl bg-[#f2f2f7] dark:bg-[#2c2c2e] hover:bg-[#0071e3] hover:text-white font-mono font-semibold text-[15px] transition-colors active:scale-95';
+        b.textContent = ch;
+        b.onclick = () => handleLearnSingleAnswer(ch);
+        pad.appendChild(b);
+      });
+    }
+
+    function changeKochLevel(delta) {
+      const next = Math.min(39, Math.max(1, state.kochLevel + delta));
+      if (next > state.maxUnlockedLevel) {
+        showToast('Reach 90% accuracy (min 10 tries) to unlock next level');
+        return;
+      }
+      if (next === state.kochLevel) return;
+      state.kochLevel = next;
+      state.levelSession = { correct: 0, total: 0 };
+      stopLearnDrill();
+      saveState();
+      renderKochCard();
+      showToast(`Switched to Koch Level ${state.kochLevel}`);
+    }
+
+    function setLearnMode(mode) {
+      state.learnMode = mode;
+      stopLearnDrill();
+      saveState();
+      const sBtn = document.getElementById('btnModeSingle');
+      const gBtn = document.getElementById('btnModeGroup');
+      if (mode === 'single') {
+        sBtn.className = 'px-3.5 py-1.5 text-[13px] font-medium rounded-[9px] transition-all bg-white dark:bg-[#3a3a3c] text-[#1d1d1f] dark:text-white seg-active';
+        gBtn.className = 'px-3.5 py-1.5 text-[13px] font-medium rounded-[9px] transition-all text-[#6e6e73] dark:text-[#98989d]';
+      } else {
+        gBtn.className = 'px-3.5 py-1.5 text-[13px] font-medium rounded-[9px] transition-all bg-white dark:bg-[#3a3a3c] text-[#1d1d1f] dark:text-white seg-active';
+        sBtn.className = 'px-3.5 py-1.5 text-[13px] font-medium rounded-[9px] transition-all text-[#6e6e73] dark:text-[#98989d]';
+      }
+    }
+
+    function toggleWeakSpots(enabled) {
+      state.weakSpots = enabled;
+      saveState();
+    }
+
+    function pickNextChar() {
+      const unlocked = getUnlockedChars();
+      if (!state.weakSpots) {
+        return unlocked[Math.floor(Math.random() * unlocked.length)];
+      }
+      // Weight characters with lower accuracy or fewer attempts higher
+      const weights = unlocked.map(ch => {
+        const st = state.stats[ch];
+        if (!st || st.total === 0) return 3;
+        const acc = st.correct / st.total;
+        return Math.max(0.5, (1.15 - acc) * 5);
+      });
+      const totalW = weights.reduce((a, b) => a + b, 0);
+      let r = Math.random() * totalW;
+      for (let i = 0; i < unlocked.length; i++) {
+        r -= weights[i];
+        if (r <= 0) return unlocked[i];
+      }
+      return unlocked[unlocked.length - 1];
+    }
+
+    function setDrillBtnPlaying(playing) {
+      const btn = document.getElementById('btnStartDrill');
+      const playIcon = document.getElementById('iconStartPlay');
+      const stopIcon = document.getElementById('iconStartStop');
+      const label = document.getElementById('textStartDrill');
+      if (playing) {
+        playIcon.classList.add('hidden');
+        stopIcon.classList.remove('hidden');
+        label.textContent = 'Stop';
+        btn.classList.remove('bg-[#0071e3]', 'hover:bg-[#0077ed]');
+        btn.classList.add('bg-[#ff3b30]', 'hover:bg-[#e0352b]');
+      } else {
+        playIcon.classList.remove('hidden');
+        stopIcon.classList.add('hidden');
+        label.textContent = 'Start Drill';
+        btn.classList.remove('bg-[#ff3b30]', 'hover:bg-[#e0352b]');
+        btn.classList.add('bg-[#0071e3]', 'hover:bg-[#0077ed]');
+      }
+    }
+
+    function toggleLearnDrill() {
+      if (cw.isPlaying) {
+        stopLearnDrill();
+      } else {
+        startLearnDrill();
+      }
+    }
+
+    function startLearnDrill() {
+      learnActive = true;
+      if (state.learnMode === 'single') {
+        document.getElementById('learnTouchPad').classList.remove('hidden');
+        document.getElementById('learnGroupInputWrap').classList.add('hidden');
+      } else {
+        document.getElementById('learnTouchPad').classList.add('hidden');
+        document.getElementById('learnGroupInputWrap').classList.remove('hidden');
+      }
+      nextLearnPrompt();
+    }
+
+    function stopLearnDrill() {
+      learnActive = false;
+      learnWaitingInput = false;
+      cw.stop();
+      setDrillBtnPlaying(false);
+      document.getElementById('learnTouchPad').classList.add('hidden');
+      document.getElementById('learnGroupInputWrap').classList.add('hidden');
+      document.getElementById('learnStatusText').innerHTML = 'Press Start or Spacebar to begin';
+    }
+
+    function nextLearnPrompt() {
+      if (!learnActive) return;
+      learnWaitingInput = true;
+      if (state.learnMode === 'single') {
+        learnTarget = pickNextChar();
+        document.getElementById('learnStatusText').innerHTML = '<span class="text-[#86868b]">Listening... type or tap the character</span>';
+      } else {
+        learnTarget = Array.from({ length: 5 }, () => pickNextChar()).join('');
+        const inp = document.getElementById('learnGroupInput');
+        inp.value = '';
+        inp.focus();
+        document.getElementById('learnStatusText').innerHTML = '<span class="text-[#86868b]">Listening to 5-character group...</span>';
+      }
+      setDrillBtnPlaying(true);
+      cw.playText(learnTarget, {
+        lampId: 'learnLamp',
+        onComplete: () => setDrillBtnPlaying(false)
+      });
+    }
+
+    function replayLearnDrill() {
+      if (!learnTarget) {
+        startLearnDrill();
+        return;
+      }
+      setDrillBtnPlaying(true);
+      cw.playText(learnTarget, {
+        lampId: 'learnLamp',
+        onComplete: () => setDrillBtnPlaying(false)
+      });
+    }
+
+    function recordCharStat(ch, isCorrect) {
+      if (!state.stats[ch]) state.stats[ch] = { correct: 0, total: 0 };
+      state.stats[ch].total++;
+      if (isCorrect) state.stats[ch].correct++;
+      state.levelSession.total++;
+      if (isCorrect) state.levelSession.correct++;
+
+      // Check mastery unlock condition: >= 90% accuracy with at least 10 attempts
+      const { correct, total } = state.levelSession;
+      if (total >= 10 && (correct / total) >= 0.9 && state.kochLevel === state.maxUnlockedLevel && state.maxUnlockedLevel < 39) {
+        state.maxUnlockedLevel++;
+        showToast(`Level ${state.kochLevel} mastered! Level ${state.maxUnlockedLevel} unlocked`);
+      }
+
+      saveState();
+      renderKochCard();
+    }
+
+    function handleLearnSingleAnswer(key) {
+      if (!learnActive || !learnWaitingInput || state.learnMode !== 'single') return;
+      const guess = key.toUpperCase();
+      if (!MORSE_MAP[guess]) return;
+
+      learnWaitingInput = false;
+      const isCorrect = guess === learnTarget;
+      recordCharStat(learnTarget, isCorrect);
+
+      const status = document.getElementById('learnStatusText');
+      if (isCorrect) {
+        status.innerHTML = `<span class="text-[#34c759] font-semibold text-[16px]">✓ ${learnTarget}</span> <span class="font-mono text-[13px] text-[#86868b] ml-1.5">${formatMorseVisual(MORSE_MAP[learnTarget])}</span>`;
+        setTimeout(() => { if (learnActive) nextLearnPrompt(); }, 550);
+      } else {
+        const hint = state.settings.showHint ? ` <span class="font-mono text-[13px] text-[#86868b] ml-1.5">(${formatMorseVisual(MORSE_MAP[learnTarget])})</span>` : '';
+        status.innerHTML = `<span class="text-[#ff3b30] font-semibold text-[16px]">✗ You typed ${guess} — was ${learnTarget}</span>${hint}`;
+        setTimeout(() => { if (learnActive) nextLearnPrompt(); }, 1350);
+      }
+    }
+
+    function handleLearnGroupSubmit() {
+      if (!learnActive || !learnWaitingInput || state.learnMode !== 'group') return;
+      const inp = document.getElementById('learnGroupInput');
+      const guess = inp.value.toUpperCase().trim();
+      if (!guess) return;
+
+      learnWaitingInput = false;
+      let html = '<span class="font-mono text-[18px] tracking-widest">';
+      for (let i = 0; i < learnTarget.length; i++) {
+        const ok = guess[i] === learnTarget[i];
+        recordCharStat(learnTarget[i], ok);
+        html += `<span class="${ok ? 'text-[#34c759]' : 'text-[#ff3b30] underline'}">${learnTarget[i]}</span>`;
+      }
+      html += '</span>';
+      document.getElementById('learnStatusText').innerHTML = html;
+      setTimeout(() => { if (learnActive) nextLearnPrompt(); }, 1400);
+    }
+
+    /* =========================================================================
+       6. TAB 2: PRACTICE (REAL-WORLD COPY & SIGHT-ONLY)
+       ========================================================================= */
+    let practiceMode = 'words';
+    let practiceCurrent = '';
+    let practiceStats = { streak: 0, correct: 0, total: 0 };
+
+    function setPracticeMode(mode) {
+      practiceMode = mode;
+      cw.stop();
+      document.querySelectorAll('.pmode-btn').forEach(btn => {
+        const active = btn.dataset.pmode === mode;
+        btn.className = active
+          ? 'pmode-btn px-3.5 py-1.5 rounded-xl text-[13px] font-semibold bg-[#0071e3] text-white shadow-sm transition-all'
+          : 'pmode-btn px-3.5 py-1.5 rounded-xl text-[13px] font-medium bg-[#f2f2f7] dark:bg-[#2c2c2e] text-[#6e6e73] dark:text-[#a1a1a6] hover:text-[#1d1d1f] dark:hover:text-white transition-all';
+      });
+      document.getElementById('practicePromptHint').textContent =
+        mode === 'sight' ? 'Silent visual flash mode — watch the lamp closely!' : 'Listen carefully and type what you hear.';
+      playPracticeItem(true);
+    }
+
+    function playPracticeItem(pickNew) {
+      if (pickNew || !practiceCurrent) {
+        const pool = practiceMode === 'sight' ? PRACTICE_BANK.words : PRACTICE_BANK[practiceMode];
+        practiceCurrent = pool[Math.floor(Math.random() * pool.length)];
+        document.getElementById('practiceInput').value = '';
+        document.getElementById('practiceDiffBox').classList.add('hidden');
+      }
+      cw.playText(practiceCurrent, {
+        silent: practiceMode === 'sight',
+        lampId: 'practiceLamp'
+      });
+      document.getElementById('practiceInput').focus();
+    }
+
+    function checkPracticeAnswer() {
+      if (!practiceCurrent) return;
+      const guess = document.getElementById('practiceInput').value.toUpperCase().trim();
+      const target = practiceCurrent.toUpperCase();
+      const isPerfect = guess === target;
+
+      practiceStats.total++;
+      if (isPerfect) {
+        practiceStats.correct++;
+        practiceStats.streak++;
+      } else {
+        practiceStats.streak = 0;
+      }
+
+      document.getElementById('practiceStreak').textContent = practiceStats.streak;
+      document.getElementById('practiceAcc').textContent = `${Math.round((practiceStats.correct / practiceStats.total) * 100)}%`;
+
+      let html = '';
+      for (let i = 0; i < target.length; i++) {
+        const ok = guess[i] === target[i];
+        html += `<span class="${ok ? 'text-[#34c759]' : 'text-[#ff3b30] underline'}">${target[i] === ' ' ? '&nbsp;' : target[i]}</span>`;
+      }
+      const box = document.getElementById('practiceDiffBox');
+      box.innerHTML = html;
+      box.classList.remove('hidden');
+    }
+
+    function revealPracticeAnswer() {
+      if (!practiceCurrent) return;
+      const box = document.getElementById('practiceDiffBox');
+      box.innerHTML = `<span class="text-[#0071e3]">${practiceCurrent}</span>`;
+      box.classList.remove('hidden');
+    }
+
+    /* =========================================================================
+       7. TAB 3: SEND (STRAIGHT KEY, IAMBIC PADDLE & CHALLENGE)
+       ========================================================================= */
+    let sendMode = 'straight';
+    let challengeKeyer = 'straight';
+    let keyDownTime = 0;
+    let sendBuffer = '';
+    let sendDecoded = '';
+    let charTimer = null;
+    let wordTimer = null;
+    let sendChallengeTarget = 'CQ';
+    let sendChallengeScore = 0;
+    let timingRafs = { send: null, studio: null };
+
+    function updateTimingMaxLabels() {
+      const dotMs = (1.2 / state.settings.charWpm) * 1000;
+      const maxMs = Math.round(dotMs * 4);
+      const elSend = document.getElementById('sendTimingMaxLabel');
+      const elStudio = document.getElementById('studioTimingMaxLabel');
+      if (elSend) elSend.textContent = `${maxMs}ms`;
+      if (elStudio) elStudio.textContent = `${maxMs}ms`;
+    }
+
+    function startTimingMeter(prefix, startTime) {
+      if (timingRafs[prefix]) cancelAnimationFrame(timingRafs[prefix]);
+      const fill = document.getElementById(`${prefix}TimingFill`);
+      const label = document.getElementById(`${prefix}TimingLabel`);
+      const dotMs = (1.2 / state.settings.charWpm) * 1000;
+      const threshold = dotMs * 2;
+      const maxMs = dotMs * 4;
+
+      const tick = () => {
+        const elapsed = performance.now() - startTime;
+        const pct = Math.min(100, (elapsed / maxMs) * 100);
+        const isDah = elapsed >= threshold;
+        if (fill) {
+          fill.style.width = `${pct}%`;
+          fill.className = `h-full rounded-full transition-colors duration-75 ${isDah ? 'bg-[#34c759]' : 'bg-[#0071e3]'}`;
+        }
+        if (label) {
+          label.textContent = `${Math.round(elapsed)}ms · ${isDah ? 'DAH (—)' : 'DIT (·)'}`;
+          label.className = `font-mono font-semibold ${isDah ? 'text-[#34c759]' : 'text-[#0071e3]'}`;
+        }
+        timingRafs[prefix] = requestAnimationFrame(tick);
+      };
+      timingRafs[prefix] = requestAnimationFrame(tick);
+    }
+
+    function stopTimingMeter(prefix, dur) {
+      if (timingRafs[prefix]) {
+        cancelAnimationFrame(timingRafs[prefix]);
+        timingRafs[prefix] = null;
+      }
+      const fill = document.getElementById(`${prefix}TimingFill`);
+      const label = document.getElementById(`${prefix}TimingLabel`);
+      const dotMs = (1.2 / state.settings.charWpm) * 1000;
+      const isDah = dur >= dotMs * 2;
+      if (label) {
+        label.textContent = `Last: ${Math.round(dur)}ms (${isDah ? 'DAH —' : 'DIT ·'})`;
+        label.className = `font-mono font-semibold ${isDah ? 'text-[#34c759]' : 'text-[#0071e3]'}`;
+      }
+      if (fill) {
+        setTimeout(() => {
+          if (!timingRafs[prefix]) fill.style.width = '0%';
+        }, 180);
+      }
+    }
+
+    function updateActiveSendKeyerUI() {
+      const effectiveKeyer = sendMode === 'challenge' ? challengeKeyer : sendMode;
+      document.getElementById('straightKeyArea').classList.toggle('hidden', effectiveKeyer === 'paddle');
+      document.getElementById('sendTimingMeterWrap').classList.toggle('hidden', effectiveKeyer === 'paddle');
+      document.getElementById('paddleKeyArea').classList.toggle('hidden', effectiveKeyer !== 'paddle');
+    }
+
+    function setChallengeKeyer(keyer) {
+      challengeKeyer = keyer;
+      document.querySelectorAll('.ckeyer-btn').forEach(btn => {
+        const active = btn.dataset.ckeyer === keyer;
+        btn.className = active
+          ? 'ckeyer-btn px-2.5 py-1 text-[12px] font-semibold rounded-[6px] transition-all bg-[#0071e3] text-white shadow-sm'
+          : 'ckeyer-btn px-2.5 py-1 text-[12px] font-medium rounded-[6px] transition-all text-[#6e6e73] dark:text-[#a1a1a6]';
+      });
+      updateActiveSendKeyerUI();
+    }
+
+    function setSendMode(mode) {
+      sendMode = mode;
+      document.querySelectorAll('.smode-btn').forEach(btn => {
+        const active = btn.dataset.smode === mode;
+        btn.className = active
+          ? 'smode-btn px-3 py-1.5 text-[13px] font-semibold rounded-[9px] transition-all bg-white dark:bg-[#3a3a3c] text-[#1d1d1f] dark:text-white seg-active'
+          : 'smode-btn px-3 py-1.5 text-[13px] font-medium rounded-[9px] transition-all text-[#6e6e73] dark:text-[#98989d]';
+      });
+      document.getElementById('sendChallengeBox').classList.toggle('hidden', mode !== 'challenge');
+      updateActiveSendKeyerUI();
+      if (mode === 'challenge') {
+        setChallengeKeyer(challengeKeyer);
+        nextSendChallenge();
+      }
+    }
+
+    function straightKeyDown() {
+      if (keyDownTime) return;
+      clearTimeout(charTimer);
+      clearTimeout(wordTimer);
+      keyDownTime = performance.now();
+      cw.sidetoneOn();
+      startTimingMeter('send', keyDownTime);
+    }
+
+    function straightKeyUp() {
+      if (!keyDownTime) return;
+      const dur = performance.now() - keyDownTime;
+      keyDownTime = 0;
+      cw.sidetoneOff();
+      stopTimingMeter('send', dur);
+
+      const dotMs = (1.2 / state.settings.charWpm) * 1000;
+      const sym = dur < dotMs * 2 ? '.' : '-';
+      appendSendSymbol(sym);
+    }
+
+    function paddleTrigger(sym) {
+      clearTimeout(charTimer);
+      clearTimeout(wordTimer);
+      const { dot, dash } = cw.getTimings();
+      const durMs = (sym === '-' ? dash : dot) * 1000;
+      cw.sidetoneOn();
+      setTimeout(() => cw.sidetoneOff(), durMs);
+      appendSendSymbol(sym);
+    }
+
+    function appendSendSymbol(sym) {
+      sendBuffer += sym;
+      document.getElementById('sendCurrentBuffer').textContent = formatMorseVisual(sendBuffer);
+
+      const dotMs = (1.2 / state.settings.effWpm) * 1000;
+      clearTimeout(charTimer);
+      clearTimeout(wordTimer);
+
+      charTimer = setTimeout(() => {
+        const ch = REVERSE_MORSE[sendBuffer] || '?';
+        sendDecoded += ch;
+        sendBuffer = '';
+        renderSendOutput();
+        checkSendChallenge();
+      }, Math.max(220, dotMs * 2.8));
+
+      wordTimer = setTimeout(() => {
+        if (sendDecoded && !sendDecoded.endsWith(' ')) {
+          sendDecoded += ' ';
+          renderSendOutput();
+        }
+      }, Math.max(600, dotMs * 6.5));
+    }
+
+    function renderSendOutput() {
+      document.getElementById('sendCurrentBuffer').textContent = formatMorseVisual(sendBuffer);
+      const out = document.getElementById('sendDecodedOutput');
+      out.innerHTML = sendDecoded
+        ? sendDecoded
+        : '<span class="text-[#aeaeb2] text-[15px] font-normal">Start keying to see decoded text...</span>';
+    }
+
+    function backspaceSend() {
+      sendDecoded = sendDecoded.slice(0, -1);
+      renderSendOutput();
+    }
+
+    function clearSend() {
+      sendDecoded = '';
+      sendBuffer = '';
+      renderSendOutput();
+    }
+
+    function nextSendChallenge() {
+      const pool = ['CQ', 'SOS', '73', 'K', 'M', 'HI', 'OK', 'TEST', 'RADIO', 'MORSE'];
+      sendChallengeTarget = pool[Math.floor(Math.random() * pool.length)];
+      document.getElementById('sendChallengeTarget').textContent = sendChallengeTarget;
+      clearSend();
+    }
+
+    function checkSendChallenge() {
+      if (sendMode !== 'challenge') return;
+      if (sendDecoded.trim().toUpperCase().endsWith(sendChallengeTarget)) {
+        sendChallengeScore++;
+        document.getElementById('sendChallengeScore').textContent = sendChallengeScore;
+        showToast(`Great! Sent "${sendChallengeTarget}" cleanly`);
+        setTimeout(nextSendChallenge, 600);
+      }
+    }
+
+    /* =========================================================================
+       8. TAB 4: STUDIO (TRANSLATOR, REFERENCE CHART & HEATMAP)
+       ========================================================================= */
+    let studioInputMode = 'manual'; // 'manual' | 'spacebar' | 'paddles'
+    let studioKeyDownTime = 0;
+    let studioCharTimer = null;
+    let studioWordTimer = null;
+
+    function setStudioInputMode(mode) {
+      studioInputMode = mode;
+      document.querySelectorAll('.stmode-btn').forEach(btn => {
+        const active = btn.dataset.stmode === mode;
+        btn.className = active
+          ? 'stmode-btn px-3 py-1 text-[12.5px] font-semibold rounded-[8px] transition-all bg-white dark:bg-[#3a3a3c] text-[#1d1d1f] dark:text-white seg-active'
+          : 'stmode-btn px-3 py-1 text-[12.5px] font-medium rounded-[8px] transition-all text-[#6e6e73] dark:text-[#98989d]';
+      });
+      document.getElementById('studioSpacebarPanel').classList.toggle('hidden', mode !== 'spacebar');
+      document.getElementById('studioPaddlesPanel').classList.toggle('hidden', mode !== 'paddles');
+      updateTimingMaxLabels();
+    }
+
+    function studioKeyDown() {
+      if (studioKeyDownTime) return;
+      clearTimeout(studioCharTimer);
+      clearTimeout(studioWordTimer);
+      studioKeyDownTime = performance.now();
+      cw.sidetoneOn();
+      startTimingMeter('studio', studioKeyDownTime);
+    }
+
+    function studioKeyUp() {
+      if (!studioKeyDownTime) return;
+      const dur = performance.now() - studioKeyDownTime;
+      studioKeyDownTime = 0;
+      cw.sidetoneOff();
+      stopTimingMeter('studio', dur);
+
+      const dotMs = (1.2 / state.settings.charWpm) * 1000;
+      const sym = dur < dotMs * 2 ? '.' : '-';
+      appendStudioSymbol(sym);
+    }
+
+    function studioPaddle(sym) {
+      clearTimeout(studioCharTimer);
+      clearTimeout(studioWordTimer);
+      const { dot, dash } = cw.getTimings();
+      const durMs = (sym === '-' ? dash : dot) * 1000;
+      cw.sidetoneOn();
+      setTimeout(() => cw.sidetoneOff(), durMs);
+      appendStudioSymbol(sym);
+    }
+
+    function appendStudioSymbol(sym) {
+      const el = document.getElementById('studioMorseInput');
+      el.value += sym;
+      translateFromMorse();
+
+      const dotMs = (1.2 / state.settings.effWpm) * 1000;
+      clearTimeout(studioCharTimer);
+      clearTimeout(studioWordTimer);
+
+      studioCharTimer = setTimeout(() => {
+        if (el.value && !el.value.endsWith(' ')) {
+          el.value += ' ';
+          translateFromMorse();
+        }
+      }, Math.max(240, dotMs * 2.8));
+
+      studioWordTimer = setTimeout(() => {
+        if (el.value && !el.value.endsWith('/ ')) {
+          el.value = el.value.trimEnd() + ' / ';
+          translateFromMorse();
+        }
+      }, Math.max(650, dotMs * 6.5));
+    }
+
+    function translateFromText() {
+      const txt = document.getElementById('studioTextInput').value.toUpperCase();
+      const morse = txt.split('').map(ch => ch === ' ' ? '/' : (MORSE_MAP[ch] || '')).filter(Boolean).join(' ');
+      document.getElementById('studioMorseInput').value = morse;
+    }
+
+    function translateFromMorse() {
+      const raw = document.getElementById('studioMorseInput').value.trim();
+      const words = raw.split(/\s*\/\s*/);
+      const decoded = words.map(w => w.split(/\s+/).map(code => REVERSE_MORSE[code] || '').join('')).join(' ');
+      document.getElementById('studioTextInput').value = decoded;
+    }
+
+    function toggleStudioPlayback() {
+      if (cw.isPlaying) {
+        cw.stop();
+        document.getElementById('btnStudioPlay').textContent = '▶ Play Audio + Light';
+        return;
+      }
+      const txt = document.getElementById('studioTextInput').value.trim().toUpperCase();
+      if (!txt) {
+        showToast('Enter text or Morse first');
+        return;
+      }
+      const bar = document.getElementById('studioHighlightBar');
+      bar.classList.remove('hidden');
+      bar.innerHTML = txt.split('').map((ch, i) =>
+        `<span id="st-ch-${i}" class="px-1.5 py-0.5 rounded transition-colors">${ch === ' ' ? '&nbsp;' : ch}</span>`
+      ).join('');
+
+      document.getElementById('btnStudioPlay').textContent = '■ Stop Playback';
+      cw.playText(txt, {
+        lampId: 'studioLamp',
+        onCharStart: (idx) => {
+          bar.querySelectorAll('span').forEach(s => s.classList.remove('bg-[#0071e3]', 'text-white'));
+          const cur = document.getElementById(`st-ch-${idx}`);
+          if (cur) cur.classList.add('bg-[#0071e3]', 'text-white');
+        },
+        onComplete: () => {
+          document.getElementById('btnStudioPlay').textContent = '▶ Play Audio + Light';
+        }
+      });
+    }
+
+    function clearStudio() {
+      cw.stop();
+      document.getElementById('studioTextInput').value = '';
+      document.getElementById('studioMorseInput').value = '';
+      document.getElementById('studioHighlightBar').classList.add('hidden');
+      document.getElementById('btnStudioPlay').textContent = '▶ Play Audio + Light';
+    }
+
+    function copyField(id) {
+      const el = document.getElementById(id);
+      if (!el.value) return;
+      el.select();
+      document.execCommand('copy');
+      showToast('Copied to clipboard');
+    }
+
+    function renderReferenceChart() {
+      const grid = document.getElementById('referenceChartGrid');
+      grid.innerHTML = '';
+      Object.entries(MORSE_MAP).forEach(([ch, code]) => {
+        const btn = document.createElement('button');
+        btn.className = 'p-2.5 rounded-xl bg-[#f5f5f7] dark:bg-[#2c2c2e] hover:bg-[#e8f2ff] dark:hover:bg-[#0071e3]/20 border border-black/[0.04] dark:border-white/[0.05] flex flex-col items-center justify-center transition-all active:scale-95';
+        btn.innerHTML = `
+          <span class="font-bold text-[16px] text-[#1d1d1f] dark:text-white">${ch}</span>
+          <span class="font-mono text-[12px] text-[#0071e3] dark:text-[#5ac8fa] mt-0.5">${formatMorseVisual(code)}</span>
+        `;
+        btn.onclick = () => cw.playText(ch, { lampId: 'studioLamp' });
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderHeatmap() {
+      const grid = document.getElementById('masteryHeatmapGrid');
+      grid.innerHTML = '';
+      KOCH_ORDER.forEach((ch, idx) => {
+        const st = state.stats[ch];
+        const unlocked = idx <= state.kochLevel;
+        let bg = 'bg-[#f2f2f7] dark:bg-[#2c2c2e] text-[#86868b]';
+        let label = '—';
+        if (st && st.total > 0) {
+          const pct = Math.round((st.correct / st.total) * 100);
+          label = `${pct}%`;
+          if (pct >= 90) bg = 'bg-[#34c759]/15 text-[#248a3d] dark:text-[#30d158]';
+          else if (pct >= 70) bg = 'bg-[#ff9500]/15 text-[#c96a00] dark:text-[#ff9f0a]';
+          else bg = 'bg-[#ff3b30]/15 text-[#d70015] dark:text-[#ff453a]';
+        }
+        const cell = document.createElement('div');
+        cell.className = `p-2 rounded-xl text-center ${bg} ${unlocked ? '' : 'opacity-40'}`;
+        cell.innerHTML = `
+          <div class="font-bold text-[14px]">${ch}</div>
+          <div class="font-mono text-[10.5px] mt-0.5">${label}</div>
+        `;
+        grid.appendChild(cell);
+      });
+    }
+
+    function confirmResetProgress() {
+      state.kochLevel = 1;
+      state.maxUnlockedLevel = 1;
+      state.stats = {};
+      state.levelSession = { correct: 0, total: 0 };
+      saveState();
+      renderKochCard();
+      renderHeatmap();
+      closeModal('resetModal');
+      showToast('Progress reset');
+    }
+
+    /* =========================================================================
+       9. GLOBAL KEYBOARD SHORTCUTS & INITIALIZATION
+       ========================================================================= */
+    document.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      const tag = document.activeElement.tagName;
+      const inInput = tag === 'INPUT' || tag === 'TEXTAREA';
+
+      if (e.key === 'Escape') {
+        stopLearnDrill();
+        cw.stop();
+        closeModal('settingsModal');
+        closeModal('helpModal');
+        closeModal('resetModal');
+        return;
+      }
+
+      if (activeTab === 'learn') {
+        if (e.code === 'Space' && !inInput) {
+          e.preventDefault();
+          if (!learnActive) startLearnDrill();
+          else replayLearnDrill();
+          return;
+        }
+        if (e.key === 'Enter' && state.learnMode === 'group') {
+          e.preventDefault();
+          handleLearnGroupSubmit();
+          return;
+        }
+        if (learnActive && state.learnMode === 'single' && !inInput && e.key.length === 1) {
+          handleLearnSingleAnswer(e.key);
+        }
+      } else if (activeTab === 'practice') {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          checkPracticeAnswer();
+        }
+      } else if (activeTab === 'send' && !inInput) {
+        const effectiveKeyer = sendMode === 'challenge' ? challengeKeyer : sendMode;
+        if (e.code === 'Space' && effectiveKeyer !== 'paddle') {
+          e.preventDefault();
+          straightKeyDown();
+        } else if (effectiveKeyer === 'paddle') {
+          if (e.key.toLowerCase() === 'z' || e.key === 'ArrowLeft') paddleTrigger('.');
+          if (e.key.toLowerCase() === 'x' || e.key === 'ArrowRight') paddleTrigger('-');
+        }
+      } else if (activeTab === 'studio') {
+        const inTextField = document.activeElement.id === 'studioTextInput';
+        if (!inTextField) {
+          if (studioInputMode === 'spacebar' && e.code === 'Space') {
+            e.preventDefault();
+            studioKeyDown();
+          } else if (studioInputMode === 'paddles') {
+            if (e.key.toLowerCase() === 'z' || e.key === 'ArrowLeft') {
+              e.preventDefault();
+              studioPaddle('.');
+            } else if (e.key.toLowerCase() === 'x' || e.key === 'ArrowRight') {
+              e.preventDefault();
+              studioPaddle('-');
+            }
+          }
+        }
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      const effectiveKeyer = sendMode === 'challenge' ? challengeKeyer : sendMode;
+      if (activeTab === 'send' && e.code === 'Space' && effectiveKeyer !== 'paddle') {
+        straightKeyUp();
+      } else if (activeTab === 'studio' && studioInputMode === 'spacebar' && e.code === 'Space') {
+        if (document.activeElement.id !== 'studioTextInput') {
+          studioKeyUp();
+        }
+      }
+    });
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      syncSettingsUI();
+      document.getElementById('toggleWeakSpots').checked = state.weakSpots;
+      setLearnMode(state.learnMode);
+      setSendMode('straight');
+      setStudioInputMode('manual');
+      renderKochCard();
+      renderReferenceChart();
+      switchTab('learn');
+    });
+  </script>
+</body>
+</html>
